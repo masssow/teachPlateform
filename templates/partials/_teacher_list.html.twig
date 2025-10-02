@@ -1,0 +1,89 @@
+{# partials/_teacher_list.html.twig #}
+<div class="container-xxl py-5">
+  <div class="container">
+    <div class="row g-0 gx-5 align-items-end">
+      <div class="col-lg-6">
+        <div class="text-start mx-auto mb-5 wow slideInLeft" data-wow-delay="0.1s">
+          <h1 class="mb-3">Professeurs disponibles</h1>
+          <p>Découvrez des enseignants qualifiés pour apprendre le Coran selon votre niveau et votre langue.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      {% for teacher in teachers %}
+        {# Sécurités locales #}
+        {% set langs = teacher.languages ?? [] %}
+        {% set subjects = teacher.subjects ?? [] %}
+        {% set price = teacher.pricePerHour ?? 0 %}
+        {% set user = teacher.user ?? null %}
+        {% set kyc = teacher.kycStatus ?? 'PENDING' %}
+
+        <div class="col-lg-4 col-md-6 wow fadeInUp" data-wow-delay="0.{{ loop.index }}s">
+          <div class="property-item rounded overflow-hidden">
+            <div class="position-relative overflow-hidden">
+
+              <a href="{{ path('teacher_profile_patch', {id: teacher.id}) }}">
+                {# Image: fallback si pas d'image #}
+                {% if teacher.imageName %}
+                  <img class="img-fluid" src="{{ asset('uploads/teacherProfile/' ~ teacher.imageName) }}" alt="{{ user ? user.firstName : 'Professeur' }}">
+                {% else %}
+                  <img class="img-fluid" src="{{ asset('uploads/teacherProfile/teacher2.jpg') }}" alt="{{ user ? user.firstName : 'Professeur' }}">
+                {% endif %}
+              </a>
+
+              {% if price %}
+                <div class="bg-primary rounded text-white position-absolute start-0 top-0 m-4 py-1 px-3">
+                  {{ price|number_format(0, '.', ' ') }} €/h
+                </div>
+              {% endif %}
+
+              {% if langs is iterable and langs|length > 0 %}
+                <div class="bg-white rounded-top text-primary position-absolute start-0 bottom-0 mx-4 pt-1 px-3">
+                  {{ langs|join(', ') }}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="p-4 pb-0">
+              {% if subjects is iterable and subjects|length > 0 %}
+                <h5 class="text-primary mb-1">{{ subjects|join(', ') }}</h5>
+              {% endif %}
+
+              <a class="d-block h5 mb-2" href="#', {id: teacher.id}) }}">
+                {% if user %}
+                  {{ user.firstName }} {{ user.lastName ? (user.lastName|slice(0,1) ~ '.') : '' }}
+                {% else %}
+                  Professeur
+                {% endif %}
+              </a>
+
+              {% if user and user.country %}
+                <p><i class="fa fa-map-marker-alt text-primary me-2"></i>{{ user.country }}</p>
+              {% endif %}
+            </div>
+
+            <div class="d-flex border-top">
+              <small class="flex-fill text-center border-end py-2">
+                <i class="fa fa-language text-primary me-2"></i>
+                {{ langs is iterable and langs|length > 0 ? langs|join(', ') : '—' }}
+              </small>
+              <small class="flex-fill text-center py-2">
+                <i class="fa fa-check text-primary me-2"></i>
+                {% if kyc == 'VERIFIED' %}
+                  Vérifié ✅
+                {% elseif kyc == 'REJECTED' %}
+                  Refusé ❌
+                {% else %}
+                  En attente ⏳
+                {% endif %}
+              </small>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <p class="text-muted">Aucun professeur trouvé pour vos critères.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>

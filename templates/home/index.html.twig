@@ -1,0 +1,96 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Hello HomeController!{% endblock %}
+
+{% block body %}
+ <!-- Adaptation de la page d'accueil "Makaan" pour Quran Teach -->
+
+        <!-- Hero section -->
+        <div class="container-fluid header bg-white p-0">
+            <div class="row g-0 align-items-center flex-column-reverse flex-md-row">
+                <div class="col-md-6 p-5 mt-lg-5">
+                    <h1 class="display-5 animated fadeIn mb-4">Trouvez un <span class="text-primary">professeur de Coran</span> certifié</h1>
+                    <p class="animated fadeIn mb-4 pb-2">Apprenez le Coran en ligne avec des professeurs expérimentés, disponibles en plusieurs langues.</p>
+                    <a href="/teachers" class="btn btn-primary py-3 px-5 me-3 animated fadeIn">Trouver un professeur</a>
+                    <a href="/register" class="btn btn-outline-dark py-3 px-5 animated fadeIn">S'inscrire</a>
+                </div>
+                <div class="col-md-6 animated fadeIn">
+                    <div class="owl-carousel header-carousel">
+                        <div class="owl-carousel-item">
+                            <img class="img-fluid" src="{{ asset('images/quran1.jpg')}}" alt="">
+                        </div>
+                        <div class="owl-carousel-item">
+                            <img class="img-fluid" src="img/quran2.jpg" alt="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fonctionnement -->
+        <div class="container-xxl py-5">
+            <div class="container">
+                <div class="text-center mx-auto mb-5" style="max-width: 600px;">
+                    <h1 class="mb-3">Comment ça fonctionne ?</h1>
+                </div>
+                <div class="row g-4">
+                    <div class="col-md-4 text-center">
+                        <div class="p-4 bg-light rounded">
+                            <h4 class="text-primary">1. Cherchez</h4>
+                            <p>Explorez les professeurs selon vos critères (langue, matière, pays...)</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="p-4 bg-light rounded">
+                            <h4 class="text-primary">2. Réservez</h4>
+                            <p>Sélectionnez un créneau disponible et payez en ligne via Stripe</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <div class="p-4 bg-light rounded">
+                            <h4 class="text-primary">3. Apprenez</h4>
+                            <p>Rejoignez le cours en visio via Jitsi ou Zoom au moment choisi</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste profs (preview) -->
+{% include 'partials/_teacher_list.html.twig' with { teachers: teachers } %}
+        <!-- Avis clients -->
+        <div class="container-xxl py-5">
+            <div class="container">
+                <div class="text-center mx-auto mb-5" style="max-width: 600px;">
+                    <h1 class="mb-3">Témoignages</h1>
+                    <p>Ils ont appris avec Quran Teach</p>
+                </div>
+                <div class="owl-carousel testimonial-carousel">
+                    {# {% for review in reviews %}
+                        <div class="testimonial-item bg-light rounded p-3">
+                            <div class="bg-white border rounded p-4">
+                                <p>{{ review.comment }}</p>
+                                <div class="d-flex align-items-center">
+                                    <img class="img-fluid flex-shrink-0 rounded" src="{{ review.user.avatarUrl }}" style="width: 45px; height: 45px;">
+                                    <div class="ps-3">
+                                        <h6 class="fw-bold mb-1">{{ review.user.firstname }}</h6>
+                                        <small>{{ review.user.city }}</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %} #}
+                </div>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        <div class="container-xxl py-5 bg-primary text-white">
+            <div class="container text-center">
+                <h2 class="mb-3">Prêt à commencer votre apprentissage ?</h2>
+                <a href="/register" class="btn btn-light px-4 py-2">Créer un compte gratuitement</a>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

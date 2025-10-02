@@ -1,0 +1,396 @@
+
+============================================================================BACKLOG============================================
+
+1) Quels formulaires mettre dans le dashboard prof
+
+Profil:
+bio, langues (multi), sujets (multi), pricePerHour (centimes), timezone.
+
+Objectif : amener la complétion à 100 %.
+
+Endpoint : PATCH /teacher/profile
+
+Disponibilités (CRUD + bulk)
+
+Création/édition d’un créneau unique.
+
+Création en masse (récurrence hebdo type “copier mes dispos du lundi 9-12h sur 4 semaines”).
+
+Suppression d’un créneau (si non réservé).
+
+Endpoints :
+
+GET|POST|PATCH|DELETE /teacher/availability
+
+Réponses aux demandes de réservation
+
+Boutons “Confirmer” / “Annuler” avec motif facultatif.
+
+Endpoints :
+
+POST /teacher/bookings/{id}/confirm
+
+POST /teacher/bookings/{id}/cancel
+
+Filtre KPI & périodes
+
+Sélecteur range (week|month|custom) + from/to.
+
+Endpoint : GET /teacher/kpis
+
+ROUTES ET SECURITE
+Teacher/dashboard
+Vue principale (onglets + widgets).
+⛔ Auth : ROLE_TEACHER. Sur chaque ressource, voter TeacherOwnershipVoter.
+
+Format : JSON par défaut. (Accept: application/json)
+
+Anti-CSRF pour les méthodes écriture : inclure un token (meta <meta name="csrf-token" ...> ou champ caché).
+
+Anti-abus : ajouter un RateLimiter léger sur POST/PATCH/DELETE.
+
+Erreurs (uniformes) :
+
+Mini-API Ajax (JSON) pour les widgets :
+
+GET /teacher/kpis?range=month|week|custom&from&to → revenus, heures réservées, nombre d’élèves actifs.
+
+GET /teacher/upcoming-sessions?limit=10 → prochains RDV (CONFIRMED).
+
+GET /teacher/requests?status=pending&limit=10 → demandes en attente.
+
+GET /teacher/availability?from&to → créneaux (UTC).
+
+POST /teacher/availability → proposer un créneau (dans TZ prof → serveur convertit en UTC).
+
+PATCH /teacher/availability/{id} → éditer si non réservé.
+
+DELETE /teacher/availability/{id} → supprimer si non réservé.
+
+POST /teacher/bookings/{id}/confirm, POST /api/teacher/bookings/{id}/cancel.
+
+PATCH /teacher/profile → édition profil (bio, langues, sujets, tarif, timezone, KYC).
+
+2) Architecture UI (sections / onglets)
+
+Dashboard = 4 onglets (ou sections empilées en mobile). Les intitulés peuvent s’aligner avec ton template (ex. “Overview / Schedule / Students / Profile”).
+
+A) Overview (vue d’ensemble)
+
+Objectif : vision rapide des revenus, activité, et actions à faire.
+
+Widgets (responsive en grille 2x2 desktop → 1x4 mobile) :
+
+Revenus (période)
+
+Périodes : Semaine, Mois, 90 jours, Custom.
+
+KPIs : Total EUR, # séances (confirmées), Temps total (h), Panier horaire moyen.
+
+Sparkline (optionnel + tard).
+
+Élèves actifs
+
+# élèves uniques sur la période + “Top 5 élèves” (heures suivies).
+
+À traiter
+
+Demandes en attente (PENDING) + bouton “Voir/Confirmer”.
+
+KYC ou Profil incomplet (barre progression).
+
+Prochains RDV (7 jours)
+
+Liste condensée : date locale du prof, élève, sujet, durée, bouton “Détails/Annuler”.
+
+Contrats de données (Overview) :
+
+GET /api/teacher/kpis?range=month
+{
+  "currency": "EUR",
+  "totalRevenue": 42000,        // en centimes
+  "totalHours": 18.5,           // decimal heures
+  "sessionsCount": 12,
+  "avgHourly": 2266,            // centimes/heure
+  "activeStudents": 7,
+  "profileCompletion": 0.85
+}
+
+GET /api/teacher/upcoming-sessions?limit=5
+[
+  {
+    "bookingId": 123,
+    "studentName": "A. Diop",
+    "subject": "Tajwid",
+    "startUtc": "2025-09-08T14:00:00Z",
+    "endUtc": "2025-09-08T14:30:00Z",
+    "startLocal": "2025-09-08T16:00:00+02:00",  // tz prof
+    "status": "CONFIRMED"
+  }
+]
+
+GET /api/teacher/requests?status=pending&limit=5
+[
+  {
+    "bookingId": 456,
+    "studentName": "M. Benali",
+    "subject": "Lecture",
+    "slotId": 987,
+    "startLocal": "2025-09-09T18:00:00+02:00",
+    "durationMin": 30
+  }
+]
+
+B) Schedule (agenda & propositions de créneaux)
+
+Objectif : gérer l’offre de créneaux et les RDV.
+
+Parties :
+
+Agenda semaine
+
+Vue liste par jour (mobile-first) avec créneaux disponibles et réservés.
+
+Badges : “Disponible”, “Confirmé”, “En attente”.
+
+Actions inline : Éditer/Supprimer un créneau (si libre).
+
+Proposer un créneau
+
+Form : Date, Heure début, Heure fin, Sujet optionnel, Notes.
+
+Saisie dans le fuseau du prof (affiché près des inputs).
+
+Serveur convertit en UTC, stocke startAt_utc/endAt_utc.
+
+Validation : multiples de 30 min, pas de chevauchement, min 30 min, max 4h.
+
+Demandes de réservation
+
+Liste des PENDING avec boutons Confirmer / Refuser (confirmation modale).
+
+Contrats de données (Schedule) :
+
+GET /api/teacher/availability?from=2025-09-01&to=2025-09-14
+[
+  { "id": 1, "startUtc": "...", "endUtc": "...", "startLocal": "...", "status": "AVAILABLE" },
+  { "id": 2, "startUtc": "...", "endUtc": "...", "startLocal": "...", "status": "BOOKED", "bookingId": 321 }
+]
+
+POST /api/teacher/availability
+{ "startLocal": "2025-09-10T18:00:00+02:00", "endLocal": "2025-09-10T18:30:00+02:00", "notes": "" }
+→ 201 { "id": 654, "status": "AVAILABLE" }
+
+C) Students (élèves)
+
+Objectif : accès rapide aux élèves et historique.
+
+Composants :
+
+Liste élèves actifs (ceux ayant eu au moins 1 session sur 90 jours)
+
+Avatar/initiales, nom, derniers sujets suivis, heures totales, dernier RDV.
+
+Action : “Voir historique” (redirige vers /teacher/students/{id} si besoin plus tard).
+
+Recherche simple (nom/email).
+
+Pagination 10–20 lignes.
+
+Contrat :
+
+GET /api/teacher/students?search=&page=1
+{
+  "items": [
+    { "studentId": 11, "name": "A. Diop", "totalHours": 6.5, "lastSessionLocal": "2025-09-05T19:00:00+02:00" }
+  ],
+  "total": 23,
+  "page": 1,
+  "perPage": 10
+}
+
+D) Profile (édition profil)
+
+Objectif : éditer les infos publiques et réglages.
+
+Sections :
+
+Infos publiques : nom affiché, bio, langues, sujets, tarif horaire.
+
+Fuseau horaire : select IANA (obligatoire). Tooltip expliquant que le planning s’affiche dans ce fuseau.
+
+KYC (MVP = statut + upload doc si déjà en place plus tard).
+
+Disponibilités par défaut (optionnel, plus tard) : gabarits hebdo.
+
+Contrat :
+
+PATCH /api/teacher/profile
+{ "bio": "...", "languages": ["fr","ar"], "subjects": [1,2], "hourlyRateCents": 1500, "timezone": "Europe/Paris" }
+→ 200 { "profileCompletion": 0.9 }
+
+3) Données & calculs côté serveur (Doctrine)
+
+Revenus : somme des Booking CONFIRMED * tarif (si fixe par prof) ou total payé (si tu gères paiements).
+
+Période sur booking.startAt_utc (ou createdAt selon ton besoin), filtré par teacher.
+
+Élèves actifs : COUNT(DISTINCT student) sur la période.
+
+Heures : SUM(duration_min)/60.
+
+Top élèves : group by student + sum duration desc.
+
+Disponibilités : repo AvailabilitySlotRepository avec méthodes:
+
+findBetween(teacher, fromUtc, toUtc)
+
+existsOverlap(teacher, startUtc, endUtc, excludeId = null)
+
+Rappel : conversions TZ uniquement à l’affichage. Stockage et collisions : en UTC.
+
+4) Règles & garde-fous UX
+
+Empty states :
+
+Aucune demande → carte “Aucune demande en attente” + bouton “Proposer des créneaux”.
+
+Aucun revenu sur la période → “Pas encore de réservations confirmées”.
+
+Erreurs action :
+
+Éditer/supprimer un créneau réservé → message clair.
+
+Conflit de chevauchement → “Ce créneau chevauche un autre. Choisis un autre horaire.”
+
+Accessibilité mobile :
+
+Grille widgets → 1 colonne en <768px.
+
+Listes densifiées (ligne compacte, actions en menu 3 points).
+
+Fuseau horaire :
+
+Afficher explicitement “Heures affichées en : Europe/Paris (UTC+02:00)” dans le header de l’agenda.
+
+Icône info sur l’overview.
+
+5) Identifiants & hooks (pour mapper tes classes CSS plus tard)
+
+Pour chaque bloc, prévois des IDs et data-attributes pour brancher ton JS sans dépendre du CSS :
+
+#kpi-total-revenue, #kpi-active-students, #kpi-total-hours, #kpi-avg-hourly
+
+#list-upcoming-sessions, #list-pending-requests
+
+#availability-range-picker, #availability-list, boutons [data-action="edit-slot"], [data-action="delete-slot"]
+
+#new-slot-form inputs : [name="date"], [name="start"], [name="end"], [name="notes"]
+
+#students-table, #students-search
+
+#profile-form selects/inputs : [name="timezone"], [name="hourlyRateCents"], etc.
+
+
+
+========================================================================== CE QUE A ETE FAIT===========================================================
+
+1) Vue HTML (Twig) du dashboard
+  - Fichier principal
+  templates/teacher/dashboard.html.twig
+
+  Desktop (≥ lg) : menu latéral (anchors) + sections empilées (Overview, Schedule, Students, Profile).
+
+  Mobile (< lg) : onglets nav-pills (Overview / Schedule / Students / Profile), contenus via tab-pane.
+
+    Partials inclus (statiques pour l’instant, prêts pour Ajax) :
+
+    templates/teacher/partials/_overview.html.twig
+
+    templates/teacher/partials/_schedule.html.twig
+
+    templates/teacher/partials/_students.html.twig
+
+    templates/teacher/partials/_profile.html.twig
+
+====================================================================
+2) Routes (contrat sans /api)
+
+  Toutes protégées par ROLE_TEACHER + ownership (voter côté entités).
+
+    GET /teacher/dashboard → Vue HTML
+
+    Endpoints JSON à brancher ensuite :
+
+    GET /teacher/kpis?range=week|month|custom&from=YYYY-MM-DD&to=YYYY-MM-DD
+
+    GET /teacher/upcoming-sessions?limit=10
+
+    GET /teacher/requests?status=pending|all&limit=10
+
+    GET /teacher/availability?from=YYYY-MM-DD&to=YYYY-MM-DD
+
+    POST /teacher/availability
+
+    PATCH /teacher/availability/{id}
+
+    DELETE /teacher/availability/{id}
+
+    POST /teacher/bookings/{id}/confirm
+
+    POST /teacher/bookings/{id}/cancel
+
+    PATCH /teacher/profile
+
+
+    =======================================================
+3) Controller
+  Fichier : src/Controller/Teacher/TeacherDashboardController.php
+
+  Points clés :
+
+    Récupération du profil prof courant via CurrentTeacherProvider.
+
+    Variables Twig exposées :
+
+      teacher_display_name (depuis User::getFullName())
+
+      teacher_timezone (depuis TeacherProfile::getTimezone() avec fallback UTC)
+
+      teacher_profile_completion (calcul simple sur bio/langues/sujets/tarif/tz)
+
+      teacher_hourly_rate_cents (depuis TeacherProfile::getPricePerHour() en centimes (int))
+
+================================================================================================
+4) Service sécurité
+CurrentTeacherProvider
+
+  Fichier : src/Security/CurrentTeacherProvider.php
+
+    But : retourner toujours l’entité TeacherProfile du user connecté ou lever l’erreur appropriée.
+
+    Fix Intelephense : on vérifie instanceof User pour que l’IDE reconnaisse getTeacherProfile().
+
+===============================================================================================
+5) Entités — modifications et alignements
+  5.1 TeacherProfile
+
+    Ajout : timezone (VARCHAR(64), default UTC) + getters/setters.
+
+    Tarif : pricePerHour conservé mais désormais int (centimes).
+
+  Relations :
+
+    OneToOne inversedBy user (inchangé).
+
+    OneToMany availabilitySlots via teacherProfile (gardée côté TeacherProfile).
+
+  5.2 User
+
+    Supprimé : la relation availabilitySlots vers AvailabilitySlot pour éviter le doublon avec TeacherProfile.
+
+  Nom affiché : utilisation de getFullName().
+
+  5.3 AvailabilitySlot (à vérifier/aligner)
+
+  Owner recommandé : ManyToOne $teacherProfile (pas User).

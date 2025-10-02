@@ -2,6 +2,14 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    html_sanitizer:
+        sanitizers:
+            app.sanitizer.safe_html:
+                allow_safe_elements: true
+                allow_elements: ['b','i','strong','em','p','ul','ol','li','a','br']
+                allowed_link_schemes: ['http','https','mailto']
+                allow_attributes:
+                    a: ['href','title','rel','target']
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 

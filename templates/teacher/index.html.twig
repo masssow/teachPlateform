@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Hello TeacherController!{% endblock %}
+
+{% block body %}
+      <h1>Test profs</h1>
+{% include 'partials/_teacher_list.html.twig' with { teachers: teachers } %}
+
+    {# {% if teachers is defined %}
+        <p>Variable teachers est bien définie ({{ teachers|length }} résultats)</p>
+    {% else %}
+        <p>Variable teachers n'est PAS définie ❌</p>
+    {% endif %} #}
+
+   <div class="container py-5">
+        <h2 class="mb-4">Nos professeurs</h2>
+
+        {# {% include 'partials/_teacher_list.html.twig' with { teachers: teachers } %} #}
+    </div>
+
+{% endblock %}

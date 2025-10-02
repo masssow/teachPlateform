@@ -1,0 +1,14 @@
+<section class="card">
+  <h2 class="font-semibold text-lg mb-2">Mes disponibilités</h2>
+  <form id="slotForm" class="grid gap-3 max-w-md">
+    <label>Début ({{ profile.timezone }})</label>
+    <input type="datetime-local" name="startLocal" class="input">
+
+    <label>Fin ({{ profile.timezone }})</label>
+    <input type="datetime-local" name="endLocal" class="input">
+
+    <button type="button" id="addSlotBtn" class="btn-primary">Ajouter</button>
+  </form>
+</section>
+
+

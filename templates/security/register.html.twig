@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="container mx-auto max-w-2xl py-10">
+  <h1 class="text-2xl font-bold mb-6">Inscription {{ type }}</h1>
+
+  {# ✅ Syntaxe corrigée + method/action explicites + classe #}
+  {{ form_start(form, {
+    method: 'POST',
+    action: path('app_register', { type: type }),
+    attr: { class: 'space-y-4' }
+  }) }}
+
+    {# ✅ Afficher les erreurs globales #}
+    {{ form_errors(form) }}
+
+    <div class="grid md:grid-cols-2 gap-4">
+      {{ form_row(form.firstname) }}
+      {{ form_row(form.lastname) }}
+    </div>
+
+    {{ form_row(form.email) }}
+    {{ form_row(form.phone) }}
+    {{ form_row(form.plainPassword.first) }}
+    {{ form_row(form.plainPassword.second) }}
+
+    {% if form.teacherBio is defined %}
+      <div class="mt-6 p-4 border rounded-2xl">
+        <h2 class="text-lg font-semibold mb-3">Profil Professeur</h2>
+        {{ form_row(form.teacherBio) }}
+        {{ form_row(form.teacherLanguages) }}
+        {{ form_row(form.teacherPricePerHour) }}
+      </div>
+    {% endif %}
+
+    {% if form.studentLevel is defined %}
+      <div class="mt-6 p-4 border rounded-2xl">
+        <h2 class="text-lg font-semibold mb-3">Profil Apprenant</h2>
+        {{ form_row(form.studentLevel) }}
+        {{ form_row(form.studentAge) }}
+      </div>
+    {% endif %}
+
+    {# ✅ Champs anti-bot #}
+    <div style="display:none">
+      {{ form_row(form._hp) }}
+      {{ form_row(form._t0) }}
+    </div>
+
+    <button type="submit" class="mt-6 px-6 py-3 rounded-xl bg-blue-600 text-white hover:bg-blue-700">
+      Créer mon compte
+    </button>
+
+  {{ form_end(form) }}
+</div>
+{% endblock %}

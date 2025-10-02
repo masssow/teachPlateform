@@ -1,0 +1,138 @@
+📘 Récapitulatif Technique — Module d’inscription Quran Teach
+1. Entités & Relations
+🔹 User
+
+Rôles et types gérés via UserType (Enum : TEACHER, STUDENT, PARENT, ADMIN).
+
+Relations bi-directionnelles ajoutées :
+
+OneToOne teacherProfile (cascade persist/remove).
+
+OneToOne studentProfile (cascade persist/remove).
+
+Helpers setTeacherProfile() / setStudentProfile() qui synchronisent les deux côtés de la relation (User ↔ Profile).
+
+Nullabilité des relations → nullable=true en DB, mais contrainte métier :
+
+Teacher doit avoir un TeacherProfile.
+
+Student/Parent doit avoir un StudentProfile.
+
+Admin aucun profil obligatoire.
+
+🔹 TeacherProfile
+
+Owning side de la relation (user_id dans la table teacher_profile).
+
+inversedBy="teacherProfile".
+
+JoinColumn(nullable=true, onDelete="CASCADE").
+
+Setter setUser(?User $user) corrigé pour accepter null (désynchronisation possible).
+
+Champs : bio, languages (json), subjects, pricePerHour, kycStatus, createdAt, etc.
+
+🔹 StudentProfile
+
+Owning side de la relation (user_id dans la table student_profile).
+
+inversedBy="studentProfile".
+
+JoinColumn(nullable=true, onDelete="CASCADE").
+
+Setter setUser(?User $user) corrigé pour accepter null.
+
+Champs : level, goals, notes, imageName (Vich), updatedAt, age.
+
+2. RegistrationHandler
+
+Gère la logique d’inscription à partir d’un DTO (RegistrationRequest).
+
+Étapes :
+
+Anti-bot simple (_hp honeypot + _t0 timer).
+
+Création User (type, email, firstname, lastname, mot de passe hashé).
+
+Selon le type :
+
+Teacher → création TeacherProfile (bio, langues, tarif, etc.) + $user->setTeacherProfile($tp).
+
+Student/Parent → création StudentProfile (level, age, etc.) + $user->setStudentProfile($sp).
+
+Persist uniquement User (les profils sont persistés automatiquement grâce au cascade).
+
+flush().
+
+➡️ Plus besoin de persist() explicite sur les profils.
+
+3. RegistrationController
+Avant
+
+Appelait authenticateUser() pour connecter l’utilisateur automatiquement.
+
+Redirigeait vers un dashboard selon le type.
+
+Maintenant (Option B modifiée → pas d’auto-login)
+
+Suppression de authenticateUser().
+
+Flux :
+
+Formulaire traité (RateLimiter pour limiter les tentatives).
+
+Si valide → appel RegistrationHandler::register().
+
+Ajout d’un flash success.
+
+Redirection vers la page de login (app_login).
+
+Gestion des erreurs (try/catch) → flash error + redirection vers formulaire en cas d’exception.
+
+4. Formulaire Twig register.html.twig
+
+Correction d’une erreur de syntaxe ({,'attr': ...} → attr: { ... }).
+
+Ajout explicite de :
+
+method: 'POST'
+action: path('app_register', { type: type })
+
+
+Ajout de {{ form_errors(form) }} pour afficher les erreurs globales.
+
+Champs rendus conditionnellement (teacherBio ou studentLevel) selon le type.
+
+Inclusion des champs anti-bot (_hp et _t0).
+
+Bouton submit explicite avec type="submit".
+
+5. Autres Points
+
+Nullabilité en DB : les relations OneToOne vers User sont nullable=true pour permettre la coexistence de plusieurs types.
+
+Intelephense : problème corrigé en rendant les setters setUser(?User $user) compatibles avec null.
+
+RateLimiter : protège l’inscription contre les abus (trop de tentatives).
+
+Flashes Symfony : utilisés pour informer l’utilisateur (success / error).
+
+Redirection après inscription : vers app_login et plus vers un dashboard.
+
+6. Résultat Final (Workflow)
+
+L’utilisateur choisit son type (teacher, student, parent).
+
+Il remplit le formulaire d’inscription adapté.
+
+Le formulaire est validé (CSRF + contraintes).
+
+Le RegistrationHandler crée :
+
+un User + un profil associé (TeacherProfile ou StudentProfile).
+
+L’utilisateur n’est pas connecté automatiquement.
+
+Redirection vers la page login avec un message flash.
+
+L’utilisateur doit saisir ses identifiants pour accéder à son dashboard.

@@ -1,0 +1,61 @@
+<div class="card p-4 bg-light rounded">
+  <h5 class="mb-3">Demandes & sessions</h5>
+
+  <form id="requestsFilter" class="row g-3 align-items-end mb-3">
+    <div class="col-md-3">
+      <label class="form-label">Statut</label>
+      <select name="status" class="form-select">
+        <option value="pending" selected>En attente</option>
+        <option value="confirmed">Confirmées</option>
+        <option value="cancelled">Annulées</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Limite</label>
+      <input type="number" name="limit" class="form-control" value="10" min="1" max="50">
+    </div>
+    <div class="col-md-3">
+      <button type="button" id="applyRequests" class="btn btn-outline-primary w-100">Filtrer</button>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table align-middle" id="requestsTable">
+      <thead>
+        <tr>
+          <th>Élève</th>
+          <th>Date ({{ profile.timezone }})</th>
+          <th>Durée</th>
+          <th>Statut</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+          <tr data-id="{{ b.id }}">
+            <td>{{ b.studentName }}</td>
+            <td>{{ b.startAt|date('Y-m-d H:i', profile.timezone) }}</td>
+            <td>{{ b.duration }} min</td>
+            <td><span class="badge bg-{{ b.status == 'pending' ? 'warning' : (b.status == 'confirmed' ? 'success' : 'secondary') }}">
+              {{ b.status|capitalize }}
+            </span></td>
+            <td class="text-end">
+              <div class="btn-group">
+                <button class="btn btn-sm btn-success js-booking-confirm" data-id="{{ b.id }}"
+                        {{ b.status != 'pending' ? 'disabled' }}>
+                  Confirmer
+                </button>
+                <button class="btn btn-sm btn-outline-danger js-booking-cancel" data-id="{{ b.id }}"
+                        {{ b.status == 'cancelled' ? 'disabled' }}>
+                  Annuler
+                </button>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-muted">Aucune demande.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

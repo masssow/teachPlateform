@@ -1,0 +1,101 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon tableau de bord — Professeur{% endblock %}
+{% block javascripts %}
+  {{ parent() }} {# IMPORTANT: charge 'app' (bootstrap.bundle) #}
+  {{ encore_entry_script_tags('teacher_dashboard') }}
+{% endblock %}
+{% block body %}
+{# CSRF meta pour les requêtes AJAX #}
+<meta name="csrf-token" content="{{ csrf_token('teacher_dashboard') }}"/>
+
+<!-- Dashboard Wrapper -->
+<div class="container-xxl py-5">
+  <div class="container">
+
+    {# Header titre #}
+    <div class="row g-4 align-items-center mb-4">
+      <div class="col-12 text-center wow fadeInUp" data-wow-delay="0.05s">
+        <h1 class="mb-2">Tableau de bord Professeur</h1>
+        <p class="text-muted mb-0">Vue d’ensemble, créneaux, élèves et profil</p>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      {# ===== Sidebar (desktop) ===== #}
+      <aside class="col-lg-3 d-none d-lg-block">
+        <div class="cat-item d-block bg-light rounded p-3 wow fadeInUp" data-wow-delay="0.1s">
+          <div class="rounded p-4">
+            <div class="icon mb-3 text-center">
+              <img class="img-fluid" src="{{ asset('build/images/femme.jpg') }}" alt="Teacher">
+            </div>
+            <h6 class="text-center mb-3">Mon espace</h6>
+            <nav class="nav flex-column">
+              <a class="nav-link py-2 px-0" href="#tab-overview">📊 Overview</a>
+              <a class="nav-link py-2 px-0" href="#tab-schedule">🗓️ Schedule</a>
+              <a class="nav-link py-2 px-0" href="#tab-students">👥 Students</a>
+              <a class="nav-link py-2 px-0" href="#tab-profile">⚙️ Profile</a>
+            </nav>
+          </div>
+        </div>
+
+        <div class="bg-light rounded p-3 mt-4 wow fadeInUp" data-wow-delay="0.15s">
+          <div class="rounded p-3">
+            <p class="small text-muted mb-2">Fuseau affichage :</p>
+            <div id="tz-display" class="badge bg-primary">Europe/Paris (UTC+02:00)</div>
+          </div>
+        </div>
+      </aside>
+
+      {# ===== Tabs (mobile & desktop) ===== #}
+      <div class="col-12 d-lg-none">
+        <div class="text-start wow slideInRight" data-wow-delay="0.05s">
+          <ul class="nav nav-pills d-inline-flex justify-content-start mb-3" id="dashboard-tabs" role="tablist">
+            <li class="nav-item me-2" role="presentation">
+              <a class="nav-link active" id="tab-overview-tab" data-bs-toggle="pill"
+                 href="#tab-overview" role="tab" aria-controls="tab-overview" aria-selected="true">Overview</a>
+            </li>
+            <li class="nav-item me-2" role="presentation">
+              <a class="nav-link" id="tab-schedule-tab" data-bs-toggle="pill"
+                 href="#tab-schedule" role="tab" aria-controls="tab-schedule" aria-selected="false">Schedule</a>
+            </li>
+            <li class="nav-item me-2" role="presentation">
+              <a class="nav-link" id="tab-students-tab" data-bs-toggle="pill"
+                 href="#tab-students" role="tab" aria-controls="tab-students" aria-selected="false">Students</a>
+            </li>
+            <li class="nav-item me-0" role="presentation">
+              <a class="nav-link" id="tab-profile-tab" data-bs-toggle="pill"
+                 href="#tab-profile" role="tab" aria-controls="tab-profile" aria-selected="false">Profile</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      {# ===== Main content ===== #}
+      <main class="col-lg-9">
+        {# ---- Une seule instance des partials ---- #}
+        <div class="tab-content" id="dashboard-tab-content">
+          <div id="tab-overview" class="tab-pane fade show active p-0" role="tabpanel" aria-labelledby="tab-overview-tab">
+            {% include 'teacher/partials/_overview.html.twig' %}
+          </div>
+          <div id="tab-schedule" class="tab-pane fade p-0" role="tabpanel" aria-labelledby="tab-schedule-tab">
+            {% include 'teacher/partials/_schedule.html.twig' %}
+          </div>
+          <div id="tab-students" class="tab-pane fade p-0" role="tabpanel" aria-labelledby="tab-students-tab">
+            {% include 'teacher/partials/_students.html.twig' %}
+          </div>
+          <div id="tab-profile" class="tab-pane fade p-0" role="tabpanel" aria-labelledby="tab-profile-tab">
+            {% include 'teacher/partials/_profile.html.twig' %}
+          </div>
+        </div>
+      </main>
+    </div>
+
+  </div>
+</div>
+<!-- /Dashboard Wrapper -->
+{# À enlever après test #}
+
+{% endblock %}
+
+

@@ -1,0 +1,41 @@
+<div class="card p-4 bg-light rounded">
+  <h5 class="mb-3">Overview</h5>
+
+  <form id="kpiFilter" class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label">Période</label>
+      <select name="range" class="form-select">
+        <option value="week">Semaine</option>
+        <option value="month" selected>Mois</option>
+        <option value="custom">Personnalisé</option>
+      </select>
+    </div>
+    <div class="col-md-3 custom-range d-none">
+      <label class="form-label">Du</label>
+      <input type="date" name="from" class="form-control">
+    </div>
+    <div class="col-md-3 custom-range d-none">
+      <label class="form-label">Au</label>
+      <input type="date" name="to" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <button type="button" id="applyKpi" class="btn btn-outline-primary w-100">Appliquer</button>
+    </div>
+  </form>
+
+  <div id="kpiBoxes" class="row g-3 mt-3">
+    {# Ex. 3 boîtes rapides #}
+    <div class="col-md-4"><div class="p-3 bg-white rounded shadow-sm text-center">
+      <div class="small text-muted mb-1">Heures réservées</div>
+      <div id="kpi-hours" class="fs-4 fw-semibold">—</div>
+    </div></div>
+    <div class="col-md-4"><div class="p-3 bg-white rounded shadow-sm text-center">
+      <div class="small text-muted mb-1">Revenu (est.)</div>
+      <div id="kpi-revenue" class="fs-4 fw-semibold">—</div>
+    </div></div>
+    <div class="col-md-4"><div class="p-3 bg-white rounded shadow-sm text-center">
+      <div class="small text-muted mb-1">Nouvelles demandes</div>
+      <div id="kpi-requests" class="fs-4 fw-semibold">—</div>
+    </div></div>
+  </div>
+</div>

@@ -1,0 +1,13 @@
+vich_uploader:
+    db_driver: orm
+
+    mappings:
+        teacherProfile:
+            uri_prefix: /uploads/teacherProfile
+            upload_destination: '%kernel.project_dir%/public/uploads/teacherProfile'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+        
+        studentProfile:
+            uri_prefix: /uploads/studentProfile
+            upload_destination: '%kernel.project_dir%/public/uploads/studentProfile'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer

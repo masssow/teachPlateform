@@ -1,0 +1,60 @@
+{# templates/security/register_choice.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un compte{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex items-center justify-center bg-gray-50 py-8 px-4">
+  <div class="max-w-lg w-full space-y-6">
+    <div class="text-center">
+      <h1 class="text-2xl font-bold text-gray-900">Choisissez votre type de compte</h1>
+      <p class="mt-2 text-sm text-gray-600">
+        Sélectionnez le rôle qui correspond à votre utilisation de la plateforme.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <a href="{{ path('app_register', {type: 'teacher'}) }}"
+         class="block p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-primary transition">
+        <div class="text-center">
+          <div class="text-primary text-4xl mb-2">
+            <i class="fa-solid fa-chalkboard-user"></i>
+          </div>
+          <h2 class="text-lg font-semibold">Professeur</h2>
+          <p class="text-sm text-gray-500">Donnez des cours et gérez vos disponibilités</p>
+        </div>
+      </a>
+
+      <a href="{{ path('app_register', {type: 'student'}) }}"
+         class="block p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-primary transition">
+        <div class="text-center">
+          <div class="text-primary text-4xl mb-2">
+            <i class="fa-solid fa-user-graduate"></i>
+          </div>
+          <h2 class="text-lg font-semibold">Apprenant</h2>
+          <p class="text-sm text-gray-500">Réservez vos cours et suivez votre progression</p>
+        </div>
+      </a>
+
+      <a href="{{ path('app_register', {type: 'parent'}) }}"
+         class="block p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-primary transition">
+        <div class="text-center">
+          <div class="text-primary text-4xl mb-2">
+            <i class="fa-solid fa-users"></i>
+          </div>
+          <h2 class="text-lg font-semibold">Parent</h2>
+          <p class="text-sm text-gray-500">Inscrivez vos enfants et gérez leurs cours</p>
+        </div>
+      </a>
+
+        
+
+    <div class="text-center mt-6">
+      <p class="text-sm text-gray-600">
+        Vous avez déjà un compte ?
+        <a href="{{ path('app_login') }}" class="text-primary font-semibold hover:underline">Connectez-vous</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

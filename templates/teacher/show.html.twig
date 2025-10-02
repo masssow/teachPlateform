@@ -1,0 +1,99 @@
+{# templates/teachers/show.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+<div class="container-xxl py-5">
+    <div class="container">
+        <div class="row g-5">
+            <!-- Photo & Profil -->
+            <div class="col-lg-6 wow fadeIn" data-wow-delay="0.1s">
+                <div class="position-relative overflow-hidden rounded">
+                    {% if teacher.imageName %}
+                        <img class="img-fluid w-100" src="{{ asset('uploads/photos/' ~ teacher.imageName) }}" alt="{{ teacher.user.firstName }}">
+                    {% else %}
+                        <img class="img-fluid w-100" src="{{ asset('img/default-teacher.jpg') }}" alt="Professeur">
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Informations Professeur -->
+            <div class="col-lg-6 wow fadeIn" data-wow-delay="0.3s">
+                <h1 class="mb-3">{{ teacher.user.firstName }} {{ teacher.user.lastName }}</h1>
+                <p class="mb-2">
+                    <i class="fa fa-map-marker-alt text-primary me-2"></i>
+                    {{ teacher.user.country ?? 'Pays non renseigné' }}
+                </p>
+                <p>
+                    <i class="fa fa-language text-primary me-2"></i>
+                    Langues parlées : {{ teacher.languages|join(', ') }}
+                </p>
+                <p>
+                    <i class="fa fa-book text-primary me-2"></i>
+                    Matières enseignées : {{ teacher.subjects|join(', ') }}
+                </p>
+                <p>
+                    <i class="fa fa-euro-sign text-primary me-2"></i>
+                    Tarif horaire : <strong>{{ teacher.pricePerHour }} €</strong>
+                </p>
+                <p>
+                    <i class="fa fa-check-circle text-primary me-2"></i>
+                    Vérification KYC :
+                    {% if teacher.kycStatus == 'validated' %}
+                        <span class="text-success">Validé ✅</span>
+                    {% else %}
+                        <span class="text-muted">Non vérifié ❌</span>
+                    {% endif %}
+                </p>
+
+                <div class="d-flex gap-2 mt-4">
+                    <a href="#availability" class="btn btn-primary px-4">Réserver un créneau</a>
+                    <a href="#reviews" class="btn btn-outline-secondary px-4">Voir les avis</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Description / Bio -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <h4 class="mb-3">À propos du professeur</h4>
+                <p>{{ teacher.bio|nl2br }}</p>
+            </div>
+        </div>
+
+        <!-- Disponibilités -->
+        <div id="availability" class="row mt-5">
+            <div class="col-12">
+                <h4 class="mb-3">Créneaux disponibles</h4>
+                {% if teacher.availabilitySlots|length > 0 %}
+                    <ul class="list-group">
+                        {% for slot in teacher.availabilitySlots %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ slot.day }} à {{ slot.startTime|date('H:i') }} — {{ slot.endTime|date('H:i') }}
+                                <a href="{{ path('app_booking_new', {teacher: teacher.id, slot: slot.id}) }}" class="btn btn-sm btn-outline-primary">Réserver</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">Aucun créneau disponible pour le moment.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Avis -->
+        <div id="reviews" class="row mt-5">
+            <div class="col-12">
+                <h4 class="mb-3">Avis des élèves</h4>
+                {# {% for review in teacher.reviews %}
+                    <div class="border rounded p-3 mb-3">
+                        <strong>{{ review.author.user.firstName }} {{ review.author.user.lastName }}</strong>
+                        <span class="text-muted">- {{ review.createdAt|date('d/m/Y') }}</span>
+                        <p class="mt-2 mb-0">{{ review.comment }}</p>
+                    </div>
+                {% else %}
+                    <p class="text-muted">Aucun avis pour le moment.</p>
+                {% endfor %} #}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

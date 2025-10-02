@@ -1,0 +1,162 @@
+{# Édition du profil professeur #}
+<div class="card p-4 bg-light rounded">
+  <h5 class="mb-3">Mon profil</h5>
+
+  <form id="profileForm" class="row g-3" novalidate>
+    <div class="col-12">
+      <label for="bio" class="form-label">Bio</label>
+      <textarea id="bio" name="bio" rows="3" class="form-control">{{ profile.bio }}</textarea>
+    </div>
+
+    <div class="col-md-6">
+      <label for="languages" class="form-label">Langues</label>
+      <select id="languages"
+              name="languages[]"
+              class="form-select"
+              multiple
+              data-current-langs="{{ profile.languages ? profile.languages|json_encode|e('html_attr') : '[]' }}">
+        {# Options injectées via JS à partir de /teacher/profile/meta #}
+        <option disabled>Chargement…</option>
+      </select>
+      <div class="form-text">Choisis une ou plusieurs langues.</div>
+    </div>
+
+    <div class="col-md-6">
+      <label for="subjects" class="form-label">Sujets</label>
+      <select id="subjects" name="subjects[]" class="form-select" multiple>
+        {% for code,label in subjects_choices %}
+          <option value="{{ code }}" {{ code in profile.subjects ? 'selected' }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-md-4">
+      <label for="priceEuro" class="form-label">Tarif horaire (EUR)</label>
+      <input id="priceEuro"
+             type="number"
+             step="0.01"
+             inputmode="decimal"
+             name="pricePerHourEuro"
+             class="form-control"
+             value="{{ (profile.pricePerHour/100)|number_format(2, '.', '') }}">
+    </div>
+
+    <div class="col-md-8">
+      <label for="timezone" class="form-label">Fuseau horaire</label>
+      <select id="timezone"
+              name="timezone"
+              class="form-select"
+              data-current-tz="{{ profile.timezone ?? '' }}">
+        {# Options injectées via JS à partir de /teacher/profile/meta #}
+        <option value="">Sélectionner…</option>
+      </select>
+      <div class="form-text">Les horaires seront affichés selon ce fuseau.</div>
+    </div>
+
+    <div class="col-12 d-flex gap-2">
+      <button type="button" id="saveProfileBtn" class="btn btn-primary">Enregistrer</button>
+      <span id="profileStatus" class="small text-muted"></span>
+    </div>
+  </form>
+</div>
+
+{# CSRF pour le PATCH #}
+<meta name="csrf-token-teacher-profile" content="{{ csrf_token('teacher_profile_patch') }}">
+
+{# JS — Peuple langues & fuseaux + PATCH du profil #}
+<script>
+(async function () {
+  const status = document.getElementById('profileStatus');
+  const tzSelect = document.getElementById('timezone');
+  const langsSelect = document.getElementById('languages');
+
+  // 1) Charger les listes depuis /teacher/profile/meta
+  let meta = { languages: [], timezones: [] };
+  try {
+    const res = await fetch('/teacher/profile/meta', { headers: { 'Accept': 'application/json' } });
+    meta = await res.json();
+  } catch (e) {
+    console.error('Erreur meta profile:', e);
+  }
+
+  // 2) Peupler fuseaux horaires
+  if (tzSelect && Array.isArray(meta.timezones)) {
+    const currentTz = tzSelect.dataset.currentTz || (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+    const fragTz = document.createDocumentFragment();
+    // enlever éventuelle option "Chargement…"
+    tzSelect.innerHTML = '<option value="">Sélectionner…</option>';
+    meta.timezones.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;          // ex: Europe/Paris
+      opt.textContent = t.label; // ex: (UTC+02:00) Europe/Paris — ...
+      if (t.id === currentTz) opt.selected = true;
+      fragTz.appendChild(opt);
+    });
+    tzSelect.appendChild(fragTz);
+  }
+
+  // 3) Peupler langues
+  if (langsSelect && Array.isArray(meta.languages)) {
+    let currentLangs = [];
+    try { currentLangs = JSON.parse(langsSelect.dataset.currentLangs || '[]'); } catch {}
+    const fragLang = document.createDocumentFragment();
+    // enlever éventuelle option "Chargement…"
+    langsSelect.innerHTML = '';
+    meta.languages.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l.code;       // ex: 'fr'
+      opt.textContent = l.label; // ex: 'français'
+      if (currentLangs.includes(l.code)) opt.selected = true;
+      fragLang.appendChild(opt);
+    });
+    langsSelect.appendChild(fragLang);
+  }
+
+  // 4) Envoi PATCH
+  async function patchTeacherProfile(payload) {
+    const token = document.querySelector('meta[name="csrf-token-teacher-profile"]').content;
+    const res = await fetch('/teacher/profile', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': token
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw data;
+    return data;
+  }
+
+  document.getElementById('saveProfileBtn')?.addEventListener('click', async (e) => {
+    e.preventDefault();
+    status.textContent = 'Enregistrement...';
+
+    // Récup champs
+    const bio = document.getElementById('bio')?.value?.trim() ?? '';
+    const timezone = tzSelect?.value ?? '';
+    const languages = Array.from(langsSelect?.selectedOptions || []).map(o => o.value);
+    const subjects = Array.from(document.getElementById('subjects')?.selectedOptions || []).map(o => o.value);
+
+    // Convert EUR -> cents proprement
+    const priceStr = (document.getElementById('priceEuro')?.value || '').replace(',', '.').trim();
+    const priceFloat = priceStr === '' ? null : Number(priceStr);
+    const payload = { bio, languages, subjects };
+
+    if (timezone !== '') payload.timezone = timezone;
+    if (Number.isFinite(priceFloat) && priceFloat >= 0) {
+      payload.pricePerHour = Math.round(priceFloat * 100);
+    }
+
+    try {
+      await patchTeacherProfile(payload);
+      status.textContent = 'Profil enregistré ✔';
+      setTimeout(() => status.textContent = '', 2000);
+    } catch (err) {
+      console.error(err);
+      status.textContent = err?.error || 'Erreur lors de la sauvegarde';
+    }
+  });
+})();
+</script>

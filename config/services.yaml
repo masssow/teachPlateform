@@ -6,15 +6,29 @@
 parameters:
 
 services:
-    # default configuration for services in *this* file
     _defaults:
         autowire: true      # Automatically injects dependencies in your services.
         autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
 
-    # makes classes in src/ available to be used as services
-    # this creates a service per class whose id is the fully-qualified class name
+ 
+  # Auto-registration des classes de src/
     App\:
         resource: '../src/'
+
+
+    App\Sanitizer\HtmlFieldSanitizer:
+        arguments:
+            $sanitizer: '@html_sanitizer.sanitizer.app.sanitizer.safe_html'
+    # default configuration for services in *this* file
+    App\Infrastructure\Profile\SymfonyIntlAllowedProfileCatalog:
+        arguments:
+            $uiLocale: '%kernel.default_locale%'
+
+    App\Domain\Profile\AllowedProfileCatalogInterface: '@App\Infrastructure\Profile\SymfonyIntlAllowedProfileCatalog'
+        
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
